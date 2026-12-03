@@ -1,0 +1,3 @@
+# Never inject the local .env into jobs: it overrides phpunit.xml and points tests at the dev DB.
+--env-file=.act.env
+-P ubuntu-latest=catthehacker/ubuntu:act-latest
