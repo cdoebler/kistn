@@ -32,6 +32,10 @@ class SendDemoMailsCommand extends Command
         'mixed' => [EcosystemEnum::Composer, EcosystemEnum::Npm, EcosystemEnum::WpPlugin, EcosystemEnum::WpTheme],
     ];
 
+    /**
+     * Sends via notifyNow(): the notifications are ShouldQueue, but the demo projects/items are unsaved
+     * models a queue worker could not rehydrate, and a preview should not depend on a running worker.
+     */
     public function handle(): int
     {
         $email = $this->argument('email') ?? config('mail.from.address');
@@ -90,7 +94,7 @@ class SendDemoMailsCommand extends Command
         $packageName = array_key_first($ecosystemData['packagesMap']);
         $package = new Package(['ecosystem' => $ecosystemData['ecosystem'], 'name' => $packageName]);
 
-        $user->notify(new PackagePublishedNotification($wpProject['project'], $ecosystemData['ecosystem'], $package));
+        $user->notifyNow(new PackagePublishedNotification($wpProject['project'], $ecosystemData['ecosystem'], $package));
     }
 
     /**
@@ -110,7 +114,7 @@ class SendDemoMailsCommand extends Command
 
         $ecosystemData = $codeProject['ecosystems'][0];
 
-        $user->notify(new AuditDiscrepancyNotification(
+        $user->notifyNow(new AuditDiscrepancyNotification(
             $codeProject['project'],
             $ecosystemData['ecosystem'],
             onlyInServer: array_slice($advisoryIds, 0, 2),
@@ -135,7 +139,7 @@ class SendDemoMailsCommand extends Command
 
             $payload = new ProjectNotificationPayloadValueObject($outdatedByEcosystem, $findingsByEcosystem, CarbonImmutable::now());
 
-            $user->notify(new ProjectChangesNotification($data['project'], $payload));
+            $user->notifyNow(new ProjectChangesNotification($data['project'], $payload));
         }
     }
 
@@ -160,7 +164,7 @@ class SendDemoMailsCommand extends Command
             }
         }
 
-        $user->notify(new DigestNotification($items));
+        $user->notifyNow(new DigestNotification($items));
     }
 
     /** @param  array<int, array<string, mixed>>  $data */
