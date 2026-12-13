@@ -282,5 +282,11 @@
     "No vulnerable packages in this ecosystem.": "Keine verwundbaren Pakete in diesem Ökosystem.",
     "added": "hinzugefügt",
     "updated": "aktualisiert",
-    "removed": "entfernt"
+    "removed": "entfernt",
+
+    "via :project": "über :project",
+    "Shared finding": "Geteilter Fund",
+    "First found in :project, :date": "Zuerst gefunden in :project, :date",
+    "First found :date": "Zuerst gefunden am :date",
+    "Also affects: :projects": "Betrifft auch: :projects"
 }

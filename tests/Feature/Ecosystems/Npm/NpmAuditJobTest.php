@@ -585,6 +585,7 @@ test('NpmAuditJob syncFindings inserts new findings and keeps reconfirmed ones w
 
     expect($first)->toHaveCount(2);
     expect(VulnFinding::query()->where('source', VulnSourceEnum::ServerNpmAudit->value)->count())->toBe(2);
+    expect(VulnFinding::query()->pluck('reported_by_project_id')->unique()->all())->toBe([$project->id]);
 
     $reconfirmed = VulnFinding::query()->where('advisory_id', 'GHSA-aaa')->sole();
     $firstSeenAt = $reconfirmed->last_seen_at;

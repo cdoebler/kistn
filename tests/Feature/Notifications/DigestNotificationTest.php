@@ -276,3 +276,46 @@ test('mail renders in German when locale is de', function (): void {
     expect($mail->subject)->toContain('Tägliche Zusammenfassung')
         ->and($body)->toContain('Tägliche Zusammenfassung');
 });
+
+test('DigestNotification marks findings another project reported', function (): void {
+    $user = User::factory()->create();
+    $project = Project::factory()->create(['user_id' => $user->id]);
+    $finding = ['package_name' => 'nesbot/carbon', 'package_version' => '3.15.1', 'severity' => 'medium'];
+
+    $items = collect([
+        NotificationDigestItem::factory()->make([
+            'user_id' => $user->id, 'project_id' => $project->id, 'type' => 'vuln', 'ecosystem' => 'composer',
+            'data' => [
+                [...$finding, 'advisory_id' => 'PKSA-own'],
+                [...$finding, 'advisory_id' => 'PKSA-same-user', 'shared' => true, 'via' => 'Harbor <b>Booking</b> API'],
+                [...$finding, 'advisory_id' => 'PKSA-other-user', 'shared' => true, 'via' => null],
+            ],
+        ]),
+    ]);
+
+    $body = (string) (new DigestNotification($items))->toMail($user)->render();
+
+    expect($body)
+        ->toContain('via Harbor &lt;b&gt;Booking&lt;/b&gt; API')
+        ->not->toContain('<b>Booking</b>')
+        ->and(substr_count($body, 'Shared finding'))->toBe(1)
+        ->and(substr_count($body, 'via '))->toBe(1);
+});
+
+test('DigestNotification renders the shared-finding markers in German', function (): void {
+    $user = User::factory()->create();
+    $project = Project::factory()->create(['user_id' => $user->id]);
+    $finding = ['package_name' => 'nesbot/carbon', 'package_version' => '3.15.1', 'severity' => 'medium', 'shared' => true];
+
+    $items = collect([
+        NotificationDigestItem::factory()->make([
+            'user_id' => $user->id, 'project_id' => $project->id, 'type' => 'vuln', 'ecosystem' => 'composer',
+            'data' => [[...$finding, 'advisory_id' => 'PKSA-a', 'via' => 'Harbor Booking API'], [...$finding, 'advisory_id' => 'PKSA-b', 'via' => null]],
+        ]),
+    ]);
+
+    App::setLocale('de');
+    $body = (string) (new DigestNotification($items))->toMail($user)->render();
+
+    expect($body)->toContain('über Harbor Booking API')->toContain('Geteilter Fund');
+});

@@ -161,3 +161,30 @@ test('it batches multiple findings for the same sibling into a single notificati
         return in_array('GHSA-a', $advisoryIds, true) && in_array('GHSA-b', $advisoryIds, true);
     });
 });
+
+test('it names the reporting project only to siblings of the same owner', function (): void {
+    Notification::fake();
+
+    $owner = User::factory()->create(['settings' => ['notification_mode' => 'immediate']]);
+    $actingProject = Project::factory()->create(['user_id' => $owner->id, 'name' => 'Harbor Booking API']);
+    $ownSibling = Project::factory()->create(['user_id' => $owner->id]);
+
+    $otherUser = User::factory()->create(['settings' => ['notification_mode' => 'immediate']]);
+    $foreignSibling = Project::factory()->create(['user_id' => $otherUser->id]);
+
+    $package = Package::factory()->forEcosystem(EcosystemEnum::Composer)->create(['name' => 'vendor/shared']);
+    foreach ([$actingProject, $ownSibling, $foreignSibling] as $project) {
+        ProjectPackage::factory()->create(['project_id' => $project->id, 'package_id' => $package->id, 'version' => '1.0.0']);
+    }
+
+    resolve(SiblingFindingNotifierService::class)->notify($actingProject, EcosystemEnum::Composer, [
+        ['package_name' => 'vendor/shared', 'package_version' => '1.0.0', 'advisory_id' => 'GHSA-shared', 'severity' => 'high'],
+    ]);
+
+    Notification::assertSentTo($owner, ProjectChangesNotification::class, fn (ProjectChangesNotification $n): bool => $n->project->is($ownSibling)
+        && $n->payload->findingsByEcosystem['composer'][0]['shared'] === true
+        && $n->payload->findingsByEcosystem['composer'][0]['via'] === 'Harbor Booking API');
+    Notification::assertSentTo($otherUser, ProjectChangesNotification::class, fn (ProjectChangesNotification $n): bool => $n->project->is($foreignSibling)
+        && $n->payload->findingsByEcosystem['composer'][0]['shared'] === true
+        && $n->payload->findingsByEcosystem['composer'][0]['via'] === null);
+});

@@ -87,7 +87,7 @@ class ProjectChangesNotification extends Notification implements ShouldQueue
         return $sections;
     }
 
-    /** @return list<array{ecosystem: EcosystemEnum, findings: list<array{package_name: string, package_version: string, severity: string, pkg_url: string, advisory_id: string, advisory_url: ?string}>}> */
+    /** @return list<array{ecosystem: EcosystemEnum, findings: list<array{package_name: string, package_version: string, severity: string, pkg_url: string, advisory_id: string, advisory_url: ?string, shared: bool, via: ?string}>}> */
     private function buildFindingsSections(): array
     {
         $sections = [];
@@ -109,6 +109,8 @@ class ProjectChangesNotification extends Notification implements ShouldQueue
                         'pkg_url' => $ecosystem->registryUrl($finding['package_name']),
                         'advisory_id' => $finding['advisory_id'],
                         'advisory_url' => (new AdvisoryIdValueObject($finding['advisory_id']))->url(),
+                        'shared' => $finding['shared'] ?? false,
+                        'via' => $finding['via'] ?? null,
                     ],
                     $findings,
                 ),

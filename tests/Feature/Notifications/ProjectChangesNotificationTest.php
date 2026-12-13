@@ -302,3 +302,25 @@ test('mail renders in German when locale is de', function (): void {
         ->and($body)->toContain('Veraltete Pakete')
         ->and($body)->toContain('Hauptversions-Updates');
 });
+
+test('toMail() marks findings another project reported', function (): void {
+    $user = User::factory()->create();
+    $project = Project::factory()->create(['user_id' => $user->id]);
+    $finding = ['package_name' => 'nesbot/carbon', 'package_version' => '3.15.1', 'severity' => 'medium'];
+
+    $payload = new ProjectNotificationPayloadValueObject(
+        outdatedByEcosystem: [],
+        findingsByEcosystem: ['composer' => [
+            [...$finding, 'advisory_id' => 'PKSA-own'],
+            [...$finding, 'advisory_id' => 'PKSA-same-user', 'shared' => true, 'via' => 'Harbor Booking API'],
+            [...$finding, 'advisory_id' => 'PKSA-other-user', 'shared' => true, 'via' => null],
+        ]],
+        triggeredAt: CarbonImmutable::now(),
+    );
+
+    $body = (string) (new ProjectChangesNotification($project, $payload))->toMail($user)->render();
+
+    expect($body)->toContain('via Harbor Booking API')
+        ->and(substr_count($body, 'Shared finding'))->toBe(1)
+        ->and(substr_count($body, 'via '))->toBe(1);
+});

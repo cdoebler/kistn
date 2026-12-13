@@ -83,9 +83,11 @@ class SiblingFindingNotifierService
                 continue;
             }
 
+            $attribution = $sibling->findingAttribution($actingProject);
+
             $payload = new ProjectNotificationPayloadValueObject(
                 outdatedByEcosystem: [],
-                findingsByEcosystem: [$ecosystem->value => $findings],
+                findingsByEcosystem: [$ecosystem->value => array_map(fn (array $finding): array => [...$finding, ...$attribution], $findings)],
                 triggeredAt: CarbonImmutable::now(),
             );
 
@@ -96,6 +98,7 @@ class SiblingFindingNotifierService
                 'sibling_project_uuid' => $sibling->uuid,
                 'ecosystem' => $ecosystem->value,
                 'finding_count' => count($findings),
+                'same_owner' => $sibling->user_id === $actingProject->user_id, // @pest-mutate-ignore logging not asserted in this test suite
             ]);
         }
     }

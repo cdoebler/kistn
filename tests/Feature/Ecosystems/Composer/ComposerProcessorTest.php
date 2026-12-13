@@ -8,6 +8,7 @@ use App\Models\Package;
 use App\Models\Project;
 use App\Models\ProjectPackage;
 use App\Models\User;
+use App\Models\VulnFinding;
 use Illuminate\Support\Facades\DB;
 
 function pushPackage(ComposerProcessor $processor, Project $project, string $hash, array $overrides = []): void
@@ -74,6 +75,7 @@ test('ComposerProcessor returns new findings', function (): void {
 
     expect($result->newFindings)->toHaveCount(1)
         ->and($result->newFindings[0]['advisory_id'])->toBe('GHSA-abc');
+    expect(VulnFinding::query()->sole()->reported_by_project_id)->toBe($project->id);
 });
 
 test('ComposerProcessor skips processing when hash matches', function (): void {

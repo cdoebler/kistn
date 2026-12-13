@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 #[Fillable([
     'package_id',
+    'reported_by_project_id',
     'package_version',
     'advisory_id',
     'severity',
@@ -60,6 +61,18 @@ class VulnFinding extends Model
     public function package(): BelongsTo
     {
         return $this->belongsTo(Package::class);
+    }
+
+    /**
+     * The project whose push or server-side audit inserted this finding first. NULL
+     * for findings older than the column. Shared across users like the finding itself
+     * — check ownership before showing its name.
+     *
+     * @return BelongsTo<Project, $this>
+     */
+    public function reportedByProject(): BelongsTo
+    {
+        return $this->belongsTo(Project::class, 'reported_by_project_id');
     }
 
     /** @return Attribute<EcosystemEnum, never> */

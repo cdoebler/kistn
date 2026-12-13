@@ -153,6 +153,7 @@ class extends Component {
         $installedVersion = $this->selectedPackage->version;
 
         return \App\Models\VulnFinding::query()
+                             ->with('reportedByProject')
                              ->where('package_id', $this->selectedPackage->package_id)
                              ->get()
                              ->sort(function (\App\Models\VulnFinding $a, \App\Models\VulnFinding $b) use ($installedVersion): int {
@@ -165,6 +166,48 @@ class extends Component {
                                  return $b->severity->priority() <=> $a->severity->priority();
                              })
                              ->values();
+    }
+
+    /**
+     * The owner's other projects that have the selected package installed. Scoped to the
+     * owner on purpose: findings are shared across users, project names are not.
+     *
+     * @return \Illuminate\Support\Collection<int, object{id: int, name: string, version: string}>
+     */
+    #[Computed]
+    public function selectedPackageOwnSiblings(): \Illuminate\Support\Collection
+    {
+        if ($this->selectedPackage === null) {
+            return collect();
+        }
+
+        return \Illuminate\Support\Facades\DB::table('project_packages')
+            ->join('projects', 'projects.id', '=', 'project_packages.project_id')
+            ->where('projects.user_id', $this->project->user_id)
+            ->where('projects.id', '!=', $this->project->id)
+            ->where('project_packages.package_id', $this->selectedPackage->package_id)
+            ->orderBy('projects.name')
+            ->get(['projects.id', 'projects.name', 'project_packages.version'])
+            ->map(fn (object $row): object => (object) ['id' => (int) $row->id, 'name' => (string) $row->name, 'version' => (string) $row->version]);
+    }
+
+    /**
+     * @return array{first_found_in: ?string, also_affects: list<string>}
+     */
+    public function findingAttribution(VulnFinding $finding): array
+    {
+        $reporter = $finding->reportedByProject;
+        $visibleReporter = $reporter !== null && $reporter->user_id === $this->project->user_id ? $reporter : null;
+
+        return [
+            'first_found_in' => $visibleReporter?->name,
+            'also_affects' => $this->selectedPackageOwnSiblings
+                ->filter(fn (object $p): bool => $p->id !== $visibleReporter?->id
+                    && ($finding->package_version === '*' || $p->version === $finding->package_version))
+                ->pluck('name')
+                ->values()
+                ->all(),
+        ];
     }
 
     /**
@@ -570,7 +613,9 @@ class extends Component {
                             <div class="flex flex-col gap-2">
                                 @foreach($this->selectedPackageFindings as $finding)
                                     @php $isCurrentVersion = $finding->package_version === $this->selectedPackage->version; @endphp
-                                    <div class="flex items-start justify-between gap-3 rounded-lg border border-zinc-200 px-3 py-2 dark:border-zinc-700">
+                                    @php $attribution = $this->findingAttribution($finding); @endphp
+                                    <div class="rounded-lg border border-zinc-200 px-3 py-2 dark:border-zinc-700">
+                                    <div class="flex items-start justify-between gap-3">
                                         <div class="flex flex-wrap items-center gap-2">
                                             <flux:badge :color="$finding->severity->badgeColor()" size="sm">
                                                 {{ $finding->severity->label() }}
@@ -594,6 +639,21 @@ class extends Component {
                                                 {{ $finding->source->label() }}
                                             </flux:text>
                                         </div>
+                                    </div>
+                                    @if($finding->first_seen_at !== null)
+                                        <flux:text size="sm" class="mt-1 text-zinc-500 dark:text-zinc-400">
+                                            @if($attribution['first_found_in'] !== null)
+                                                {{ __('First found in :project, :date', ['project' => $attribution['first_found_in'], 'date' => $finding->first_seen_at->translatedFormat('d M Y')]) }}
+                                            @else
+                                                {{ __('First found :date', ['date' => $finding->first_seen_at->translatedFormat('d M Y')]) }}
+                                            @endif
+                                        </flux:text>
+                                    @endif
+                                    @if($attribution['also_affects'] !== [])
+                                        <flux:text size="sm" class="text-zinc-500 dark:text-zinc-400">
+                                            {{ __('Also affects: :projects', ['projects' => implode(', ', $attribution['also_affects'])]) }}
+                                        </flux:text>
+                                    @endif
                                     </div>
                                 @endforeach
                             </div>

@@ -59,7 +59,7 @@ class DigestNotification extends Notification implements ShouldQueue
             ]);
     }
 
-    /** @return list<array{project: Project, ecosystems: list<array{ecosystem: EcosystemEnum, outdated: list<array{name: string, current: string, latest: string, url: string}>, vuln: list<array{package_name: string, package_version: string, advisory_id: string, severity: string, url: string, advisory_url: ?string}>}>}> */
+    /** @return list<array{project: Project, ecosystems: list<array{ecosystem: EcosystemEnum, outdated: list<array{name: string, current: string, latest: string, url: string}>, vuln: list<array{package_name: string, package_version: string, advisory_id: string, severity: string, url: string, advisory_url: ?string, shared: bool, via: ?string}>}>}> */
     private function buildProjectSections(): array
     {
         $sections = [];
@@ -118,6 +118,8 @@ class DigestNotification extends Notification implements ShouldQueue
                                 'severity' => $finding['severity'],
                                 'url' => $ecosystem->registryUrl($finding['package_name']),
                                 'advisory_url' => (new AdvisoryIdValueObject($finding['advisory_id']))->url(),
+                                'shared' => ($finding['shared'] ?? false) === true,
+                                'via' => is_string($finding['via'] ?? null) ? $finding['via'] : null,
                             ];
                         }
                     }

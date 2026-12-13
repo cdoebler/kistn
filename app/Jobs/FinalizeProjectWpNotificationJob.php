@@ -69,7 +69,7 @@ class FinalizeProjectWpNotificationJob implements ShouldQueue
     }
 
     /**
-     * @return list<array{package_name: string, package_version: string, advisory_id: string, severity: string}>
+     * @return list<array{package_name: string, package_version: string, advisory_id: string, severity: string, shared?: true, via?: ?string}>
      */
     private function queryNewFindings(EcosystemEnum $ecosystem, ?CarbonInterface $since): array
     {
@@ -80,13 +80,14 @@ class FinalizeProjectWpNotificationJob implements ShouldQueue
             $query->where('first_seen_at', '>', $since);
         }
 
-        /** @var list<array{package_name: string, package_version: string, advisory_id: string, severity: string}> */
-        return array_values($query->get()
+        /** @var list<array{package_name: string, package_version: string, advisory_id: string, severity: string, shared?: true, via?: ?string}> */
+        return array_values($query->with('reportedByProject')->get()
             ->map(fn (VulnFinding $f): array => [
                 'package_name' => $f->package_name,
                 'package_version' => $f->package_version,
                 'advisory_id' => $f->advisory_id,
                 'severity' => $f->severity->value,
+                ...$this->project->findingAttribution($f->reportedByProject),
             ])->all());
     }
 }

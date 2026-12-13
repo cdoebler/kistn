@@ -58,6 +58,7 @@
                                 <div>
                                     <a href="{{ $finding['pkg_url'] }}" style="color:#4338ca; text-decoration:none; font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">{{ $finding['package_name'] }} {{ $finding['package_version'] }}</a>
                                     @include('mail.partials.severity-badge', ['severity' => $finding['severity']])
+                                    @include('mail.partials.finding-attribution', ['finding' => $finding])
                                 </div>
                                 <div style="margin-top:2px;">
                                     @if ($finding['advisory_url'] !== null)

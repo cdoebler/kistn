@@ -258,6 +258,7 @@ class NpmAuditJob implements ShouldQueue
             $findingsToInsert[] = [
                 'uuid' => (string) Str::uuid(),
                 'package_id' => $packageId,
+                'reported_by_project_id' => $this->project->id,
                 'package_version' => $finding['package_version'],
                 'advisory_id' => $finding['advisory_id'],
                 'severity' => (SeverityEnum::tryFrom($finding['severity']) ?? SeverityEnum::Low)->value,

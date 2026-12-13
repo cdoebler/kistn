@@ -42,6 +42,7 @@
                                             <span style="color:#6b7280;">{{ $finding['advisory_id'] }}</span>
                                         @endif
                                         @include('mail.partials.severity-badge', ['severity' => $finding['severity']])
+                                        @include('mail.partials.finding-attribution', ['finding' => $finding])
                                     </div>
                                 @endforeach
                             @endif

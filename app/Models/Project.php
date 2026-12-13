@@ -86,6 +86,22 @@ class Project extends Model implements AuthenticatableContract
         return $this->hasMany(ProjectPackage::class);
     }
 
+    /**
+     * Mail marker for a finding this project did not report itself. The reporter's name
+     * is only revealed to its own owner — findings are shared across users, project
+     * names are not. Unknown reporter (findings older than the column) = no marker.
+     *
+     * @return array{}|array{shared: true, via: ?string}
+     */
+    public function findingAttribution(?Project $reporter): array
+    {
+        if ($reporter === null || $reporter->id === $this->id) {
+            return [];
+        }
+
+        return ['shared' => true, 'via' => $reporter->user_id === $this->user_id ? $reporter->name : null];
+    }
+
     /** @return HasMany<InventoryEvent, $this> */
     public function inventoryEvents(): HasMany
     {

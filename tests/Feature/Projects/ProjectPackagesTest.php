@@ -899,3 +899,62 @@ test('modal shows affected package version on each finding row', function (): vo
         ->call('openPackageDetail', $pp->uuid)
         ->assertSee('1.2.3'); // only present in the finding row, not in installed-version grid cell
 });
+
+test('package detail modal shows the reporting project and other own projects a shared finding affects', function (): void {
+    $user = User::factory()->create();
+    $harbor = Project::factory()->create(['user_id' => $user->id, 'name' => 'Harbor Booking API']);
+    $fieldstone = Project::factory()->create(['user_id' => $user->id, 'name' => 'Fieldstone Partner Portal']);
+    $quarry = Project::factory()->create(['user_id' => $user->id, 'name' => 'Quarry Lane CRM']);
+    $upgraded = Project::factory()->create(['user_id' => $user->id, 'name' => 'Upgraded Project']);
+
+    $pkg = Package::factory()->forEcosystem(EcosystemEnum::Composer)->create(['name' => 'nesbot/carbon']);
+    ProjectPackage::factory()->create(['project_id' => $harbor->id, 'package_id' => $pkg->id, 'version' => '3.15.1']);
+    $viewed = ProjectPackage::factory()->create(['project_id' => $fieldstone->id, 'package_id' => $pkg->id, 'version' => '3.15.1']);
+    ProjectPackage::factory()->create(['project_id' => $quarry->id, 'package_id' => $pkg->id, 'version' => '3.15.1']);
+    ProjectPackage::factory()->create(['project_id' => $upgraded->id, 'package_id' => $pkg->id, 'version' => '3.15.2']);
+
+    VulnFinding::factory()->create([
+        'package_id' => $pkg->id,
+        'reported_by_project_id' => $harbor->id,
+        'package_version' => '3.15.1',
+        'first_seen_at' => '2026-12-12 09:00:00',
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::test('pages::projects.packages', ['project' => $fieldstone])
+        ->set('ecosystem', 'composer')
+        ->call('openPackageDetail', $viewed->uuid)
+        ->assertSee('First found in Harbor Booking API, 12 Dec 2026')
+        ->assertSee('Also affects: Quarry Lane CRM')
+        ->assertDontSee('Upgraded Project');
+});
+
+test('package detail modal never names projects of another user for a shared finding', function (): void {
+    $owner = User::factory()->create();
+    $project = Project::factory()->create(['user_id' => $owner->id]);
+    $foreignReporter = Project::factory()->create(['user_id' => User::factory()->create()->id, 'name' => 'Foreign Reporter']);
+    $foreignSibling = Project::factory()->create(['user_id' => User::factory()->create()->id, 'name' => 'Foreign Sibling']);
+
+    $pkg = Package::factory()->forEcosystem(EcosystemEnum::Composer)->create(['name' => 'vendor/shared']);
+    $viewed = ProjectPackage::factory()->create(['project_id' => $project->id, 'package_id' => $pkg->id, 'version' => '1.0.0']);
+    ProjectPackage::factory()->create(['project_id' => $foreignReporter->id, 'package_id' => $pkg->id, 'version' => '1.0.0']);
+    ProjectPackage::factory()->create(['project_id' => $foreignSibling->id, 'package_id' => $pkg->id, 'version' => '1.0.0']);
+
+    VulnFinding::factory()->create([
+        'package_id' => $pkg->id,
+        'reported_by_project_id' => $foreignReporter->id,
+        'package_version' => '1.0.0',
+        'first_seen_at' => '2026-12-12 09:00:00',
+    ]);
+
+    $this->actingAs($owner);
+
+    Livewire::test('pages::projects.packages', ['project' => $project])
+        ->set('ecosystem', 'composer')
+        ->call('openPackageDetail', $viewed->uuid)
+        ->assertSee('First found 12 Dec 2026')
+        ->assertDontSee('Foreign Reporter')
+        ->assertDontSee('Foreign Sibling')
+        ->assertDontSee('Also affects');
+});

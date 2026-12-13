@@ -254,3 +254,49 @@ test('FinalizeProjectWpNotification notifies again when latest_version moves pas
     expect($item->data)->toBe([['name' => 'acme-plugin', 'current' => '3.3.11', 'latest' => '4.1.1', 'type' => 'major']])
         ->and($projectPackage->fresh()?->notified_latest_version)->toBe('4.1.1');
 });
+
+test('FinalizeProjectWpNotification marks a finding another own project reported with its name', function (): void {
+    Notification::fake();
+
+    $user = User::factory()->create(['settings' => ['notification_mode' => 'immediate']]);
+    $project = Project::factory()->create(['user_id' => $user->id, 'settings' => ['notify_immediately' => true], 'last_notified_at' => now()->subHours(2)]);
+    $reporter = Project::factory()->create(['user_id' => $user->id, 'name' => 'Harbor Booking API']);
+
+    $package = Package::factory()->forEcosystem(EcosystemEnum::WpPlugin)->create();
+    ProjectPackage::factory()->create(['project_id' => $project->id, 'package_id' => $package->id, 'version' => '1.0.0']);
+    VulnFinding::factory()->create([
+        'package_id' => $package->id,
+        'reported_by_project_id' => $reporter->id,
+        'package_version' => '1.0.0',
+        'first_seen_at' => now()->subMinutes(30),
+    ]);
+
+    (new FinalizeProjectWpNotificationJob($project, [EcosystemEnum::WpPlugin]))->handle(
+        resolve(NotificationDispatcherService::class),
+    );
+
+    Notification::assertSentTo($user, ProjectChangesNotification::class, fn (ProjectChangesNotification $n): bool => $n->payload->findingsByEcosystem['wp-plugin'][0]['shared'] === true
+        && $n->payload->findingsByEcosystem['wp-plugin'][0]['via'] === 'Harbor Booking API');
+});
+
+test('FinalizeProjectWpNotification does not mark a finding the project reported itself', function (): void {
+    Notification::fake();
+
+    $user = User::factory()->create(['settings' => ['notification_mode' => 'immediate']]);
+    $project = Project::factory()->create(['user_id' => $user->id, 'settings' => ['notify_immediately' => true], 'last_notified_at' => now()->subHours(2)]);
+
+    $package = Package::factory()->forEcosystem(EcosystemEnum::WpPlugin)->create();
+    ProjectPackage::factory()->create(['project_id' => $project->id, 'package_id' => $package->id, 'version' => '1.0.0']);
+    VulnFinding::factory()->create([
+        'package_id' => $package->id,
+        'reported_by_project_id' => $project->id,
+        'package_version' => '1.0.0',
+        'first_seen_at' => now()->subMinutes(30),
+    ]);
+
+    (new FinalizeProjectWpNotificationJob($project, [EcosystemEnum::WpPlugin]))->handle(
+        resolve(NotificationDispatcherService::class),
+    );
+
+    Notification::assertSentTo($user, ProjectChangesNotification::class, fn (ProjectChangesNotification $n): bool => ! array_key_exists('shared', $n->payload->findingsByEcosystem['wp-plugin'][0]));
+});
