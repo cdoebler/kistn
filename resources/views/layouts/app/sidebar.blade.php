@@ -64,6 +64,11 @@
                         <flux:menu.item :href="route('profile.edit')" icon="cog" wire:navigate>
                             {{ __('Settings') }}
                         </flux:menu.item>
+                        <flux:modal.trigger name="about">
+                            <flux:menu.item icon="information-circle">
+                                {{ __('About') }}
+                            </flux:menu.item>
+                        </flux:modal.trigger>
                     </flux:menu.radio.group>
 
                     <flux:menu.separator />
@@ -85,6 +90,8 @@
         </flux:header>
 
         {{ $slot }}
+
+        <x-about-modal />
 
         @persist('toast')
             <flux:toast.group>

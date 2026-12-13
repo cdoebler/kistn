@@ -143,3 +143,14 @@ test('project name is required', function () {
         ->call('createProject')
         ->assertHasErrors(['name' => 'required']);
 });
+
+test('authenticated layout offers an about dialog showing the configured version', function () {
+    config(['app.version' => '9.8.7']);
+    $this->actingAs(User::factory()->create());
+
+    $this->get(route('dashboard'))
+        ->assertOk()
+        ->assertSee('data-test="about-button"', false)
+        ->assertSee('data-test="about-modal"', false)
+        ->assertSee('9.8.7');
+});

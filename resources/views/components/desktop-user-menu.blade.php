@@ -22,6 +22,11 @@
             <flux:menu.item :href="route('profile.edit')" icon="cog" wire:navigate>
                 {{ __('Settings') }}
             </flux:menu.item>
+            <flux:modal.trigger name="about">
+                <flux:menu.item icon="information-circle" data-test="about-button">
+                    {{ __('About') }}
+                </flux:menu.item>
+            </flux:modal.trigger>
             <form method="POST" action="{{ route('logout') }}" class="w-full">
                 @csrf
                 <flux:menu.item

@@ -270,7 +270,7 @@
     "Patch updates": "Patch-Updates",
     "Other changes": "Sonstige Änderungen",
     "This is an automated message from :app.": "Dies ist eine automatisch generierte Nachricht von :app.",
-    "Software package inventory & vulnerability monitor": "Überwachung von Software-Paketbeständen & Schwachstellen",
+    "Software package inventory & vulnerability monitor": "Paketinventar & Schwachstellenmonitor",
     "Audit discrepancy — :project (:ecosystem)": "Audit-Abweichung — :project (:ecosystem)",
     "Package now publicly listed — :project": "Paket jetzt öffentlich gelistet — :project",
     "Updates — :project": "Updates — :project",
@@ -294,5 +294,9 @@
     "Showing": "Zeige",
     "to": "bis",
     "of": "von",
-    "results": "Ergebnissen"
+    "results": "Ergebnissen",
+    "About": "Über",
+    "Author": "Autor",
+    "License": "Lizenz",
+    "Powered by": "Basiert auf"
 }

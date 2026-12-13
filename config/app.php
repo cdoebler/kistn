@@ -16,6 +16,13 @@ return [
     'name' => env('APP_NAME', 'Laravel'),
 
     /*
+    | Set at image build time (docker-production/Dockerfile ARG APP_VERSION),
+    | shown in the About dialog.
+    */
+
+    'version' => env('APP_VERSION', 'dev'),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Environment
     |--------------------------------------------------------------------------

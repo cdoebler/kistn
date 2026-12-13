@@ -19,6 +19,6 @@ test('mail layout renders with German lang attribute and translated footer/tagli
 
     expect($body)
         ->toContain('<html lang="de">')
-        ->toContain('Überwachung von Software-Paketbeständen &amp; Schwachstellen')
+        ->toContain('Paketinventar &amp; Schwachstellenmonitor')
         ->toContain('Dies ist eine automatisch generierte Nachricht von');
 });
