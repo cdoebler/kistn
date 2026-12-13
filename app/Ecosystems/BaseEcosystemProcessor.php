@@ -68,6 +68,9 @@ abstract class BaseEcosystemProcessor implements EcosystemProcessor
                 $ecosystemState->current_hash = $payloadHash;
                 $ecosystemState->package_count = count($packages);
             }
+            // What this client's audit reported, kept per project: vuln_findings rows are
+            // shared and stored once per source, so they can't tell what each side reported.
+            $ecosystemState->client_reported_advisories = self::advisoryIds($findings);
             $ecosystemState->last_pushed_at = now();
             $ecosystemState->save();
 
@@ -226,6 +229,27 @@ abstract class BaseEcosystemProcessor implements EcosystemProcessor
     }
 
     /**
+     * Clients report packages that merely depend on a vulnerable one (npm audit's string `via`)
+     * as `advisory_id: "unknown"` — not a vulnerability of their own.
+     */
+    private static function isRealAdvisoryId(string $advisoryId): bool
+    {
+        return ! in_array(strtolower(trim($advisoryId)), ['', 'unknown'], true);
+    }
+
+    /**
+     * @param  array<int, array{advisory_id: string}>  $findings
+     * @return list<string>
+     */
+    private static function advisoryIds(array $findings): array
+    {
+        $ids = array_unique(array_filter(array_column($findings, 'advisory_id'), self::isRealAdvisoryId(...)));
+        sort($ids);
+
+        return $ids;
+    }
+
+    /**
      * @param  array<int, array{package_name: string, package_version: string, advisory_id: string, severity: string}>  $findings
      * @return list<array{package_name: string, package_version: string, advisory_id: string, severity: 'critical'|'high'|'low'|'medium'}>
      */
@@ -235,9 +259,7 @@ abstract class BaseEcosystemProcessor implements EcosystemProcessor
 
         $deduplicatedFindings = [];
         foreach ($findings as $finding) {
-            // Clients report packages that merely depend on a vulnerable one (npm audit's string `via`)
-            // as `advisory_id: "unknown"` — not a vulnerability of their own, so it must not count as one.
-            if (in_array(strtolower(trim($finding['advisory_id'])), ['', 'unknown'], true)) {
+            if (! self::isRealAdvisoryId($finding['advisory_id'])) {
                 Log::info('BaseEcosystemProcessor: dropping finding without advisory id', [ // @pest-mutate-ignore logging not asserted in this test suite
                     'project_uuid' => $project->uuid,
                     'ecosystem' => $this->ecosystem()->value,

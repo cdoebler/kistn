@@ -509,14 +509,7 @@ test('NpmAuditJob reports a discrepancy when the client reported an advisory the
             gzencode(json_encode(['lockfileVersion' => 3, 'packages' => ['node_modules/client-pkg' => ['version' => '1.0.0']]])),
         );
 
-        $package = Package::factory()->forEcosystem(EcosystemEnum::Npm)->create(['name' => 'client-pkg']);
-        ProjectPackage::factory()->create(['project_id' => $project->id, 'package_id' => $package->id, 'version' => '1.0.0']);
-        VulnFinding::factory()->create([
-            'package_id' => $package->id,
-            'package_version' => '1.0.0',
-            'advisory_id' => 'GHSA-client-only',
-            'source' => VulnSourceEnum::ClientAudit->value,
-        ]);
+        ProjectEcosystem::factory()->create(['project_id' => $project->id, 'ecosystem' => EcosystemEnum::Npm, 'client_reported_advisories' => ['GHSA-client-only']]);
 
         (new NpmAuditJob($project))->handle(resolve(NotificationDispatcherService::class), resolve(SiblingFindingNotifierService::class), resolve(SiblingOutdatedNotifierService::class));
 

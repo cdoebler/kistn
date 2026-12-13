@@ -148,7 +148,7 @@ class ComposerAuditJob implements ShouldQueue
             $installedVersions = $this->resolveInstalledVersions($lockContent);
             $findings = ComposerAuditParser::parse($auditProcess->getOutput(), $installedVersions);
             $newFindings = $this->syncFindings($findings);
-            (new AuditDiscrepancyService)->check($this->project, EcosystemEnum::Composer, VulnSourceEnum::ServerComposerAudit);
+            (new AuditDiscrepancyService)->check($this->project, EcosystemEnum::Composer, array_column($findings, 'advisory_id'));
         }
 
         $outdatedProcess = new Process(

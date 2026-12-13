@@ -1,6 +1,7 @@
 <?php
 
 use App\Ecosystems\Wp\Jobs\WpOutdatedJob;
+use App\Enums\EcosystemEnum;
 use App\Jobs\FinalizeProjectWpNotificationJob;
 use App\Jobs\ProcessProjectInventoryJob;
 use App\Models\Package;
@@ -192,6 +193,34 @@ test('ProcessProjectInventory drops findings without a real advisory id', functi
 
     expect(VulnFinding::pluck('advisory_id')->all())->toBe(['GHSA-vfj7-8cjw-p6xm']);
 })->with(['unknown', 'UNKNOWN', ' ']);
+
+test('ProcessProjectInventory stores the advisory ids the client reported, for the audit discrepancy check', function (): void {
+    $project = projInventoryProject();
+    $push = fn (array $findings) => (new ProcessProjectInventoryJob($project, [
+        'npm' => [
+            'packages' => [['name' => 'braces', 'version' => '3.0.3', 'is_direct' => true, 'is_dev' => false,
+                'is_active' => null, 'is_child' => null, 'depth' => 0, 'source_url' => null,
+                'available_version' => null, 'author' => null]],
+            'findings' => $findings,
+            'private_packages' => [],
+            'advisories' => [],
+        ],
+    ]))->handle(resolve(NotificationDispatcherService::class));
+
+    $push([
+        ['package_name' => 'braces', 'package_version' => '3.0.3', 'advisory_id' => 'GHSA-zzzz', 'severity' => 'high'],
+        ['package_name' => 'braces', 'package_version' => '3.0.3', 'advisory_id' => 'unknown', 'severity' => 'high'],
+        ['package_name' => 'braces', 'package_version' => '3.0.3', 'advisory_id' => 'GHSA-aaaa', 'severity' => 'low'],
+        ['package_name' => 'not-installed', 'package_version' => '1.0.0', 'advisory_id' => 'GHSA-zzzz', 'severity' => 'high'],
+    ]);
+
+    expect($project->ecosystemState(EcosystemEnum::Npm)->client_reported_advisories)->toBe(['GHSA-aaaa', 'GHSA-zzzz']);
+
+    // An unchanged package list still replaces the previous report.
+    $push([]);
+
+    expect($project->ecosystemState(EcosystemEnum::Npm)->client_reported_advisories)->toBe([]);
+});
 
 test('ProcessProjectInventory silently skips unknown ecosystem key', function (): void {
     $project = projInventoryProject();

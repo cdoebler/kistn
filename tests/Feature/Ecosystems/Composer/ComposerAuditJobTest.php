@@ -494,18 +494,47 @@ test('ComposerAuditJob reports a discrepancy when the client reported an advisor
             gzencode(json_encode(['packages' => [['name' => 'vendor/client-pkg', 'version' => '1.0.0']], 'packages-dev' => []])),
         );
 
-        $package = Package::factory()->forEcosystem(EcosystemEnum::Composer)->create(['name' => 'vendor/client-pkg']);
-        ProjectPackage::factory()->create(['project_id' => $project->id, 'package_id' => $package->id, 'version' => '1.0.0']);
-        VulnFinding::factory()->create([
-            'package_id' => $package->id,
-            'package_version' => '1.0.0',
-            'advisory_id' => 'GHSA-client-only',
-            'source' => VulnSourceEnum::ClientAudit->value,
-        ]);
+        ProjectEcosystem::factory()->create(['project_id' => $project->id, 'ecosystem' => EcosystemEnum::Composer, 'client_reported_advisories' => ['GHSA-client-only']]);
 
         (new ComposerAuditJob($project))->handle(resolve(NotificationDispatcherService::class), resolve(SiblingFindingNotifierService::class), resolve(SiblingOutdatedNotifierService::class));
 
         Notification::assertSentTo($project->user, AuditDiscrepancyNotification::class, fn (AuditDiscrepancyNotification $n): bool => $n->onlyInClient === ['GHSA-client-only']);
+    } finally {
+        $restorePath();
+    }
+});
+
+test('ComposerAuditJob reports no discrepancy when the server confirms an advisory the client already reported', function (): void {
+    Storage::fake('local');
+    Notification::fake();
+
+    $auditJson = json_encode(['advisories' => [
+        'vendor/shared-pkg' => [['advisoryId' => 'GHSA-shared', 'packageName' => 'vendor/shared-pkg', 'affectedVersions' => '<2.0.0', 'severity' => 'high']],
+    ]]);
+    $restorePath = fakeComposerBinary($auditJson, auditExitCode: 1, outdatedJson: json_encode(['locked' => []]), outdatedExitCode: 0);
+
+    try {
+        $project = composerAuditProject(['audit_local_composer' => true]);
+        Storage::disk('local')->put(
+            "projects/{$project->uuid}/composer.lock.gz",
+            gzencode(json_encode(['packages' => [['name' => 'vendor/shared-pkg', 'version' => '1.0.0']], 'packages-dev' => []])),
+        );
+
+        // The client reported it first, so the stored finding carries the client source and
+        // the server's identical finding is never stored — it must still count as agreement.
+        $package = Package::factory()->forEcosystem(EcosystemEnum::Composer)->create(['name' => 'vendor/shared-pkg']);
+        ProjectPackage::factory()->create(['project_id' => $project->id, 'package_id' => $package->id, 'version' => '1.0.0']);
+        VulnFinding::factory()->create([
+            'package_id' => $package->id,
+            'package_version' => '1.0.0',
+            'advisory_id' => 'GHSA-shared',
+            'source' => VulnSourceEnum::ClientAudit->value,
+        ]);
+        ProjectEcosystem::factory()->create(['project_id' => $project->id, 'ecosystem' => EcosystemEnum::Composer, 'client_reported_advisories' => ['GHSA-shared']]);
+
+        (new ComposerAuditJob($project))->handle(resolve(NotificationDispatcherService::class), resolve(SiblingFindingNotifierService::class), resolve(SiblingOutdatedNotifierService::class));
+
+        Notification::assertNotSentTo($project->user, AuditDiscrepancyNotification::class);
     } finally {
         $restorePath();
     }

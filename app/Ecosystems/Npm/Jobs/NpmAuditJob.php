@@ -148,7 +148,7 @@ class NpmAuditJob implements ShouldQueue
         $installedVersions = $this->resolveInstalledVersions($lockContent);
         $findings = NpmAuditParser::parse($auditProcess->getOutput(), $installedVersions);
         $newFindings = $this->syncFindings($findings);
-        (new AuditDiscrepancyService)->check($this->project, EcosystemEnum::Npm, VulnSourceEnum::ServerNpmAudit);
+        (new AuditDiscrepancyService)->check($this->project, EcosystemEnum::Npm, array_column($findings, 'advisory_id'));
 
         $outdatedProcess = new Process(['npm', 'outdated', '--json'], $tempDir);
         $outdatedProcess->run();

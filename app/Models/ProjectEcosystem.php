@@ -15,6 +15,7 @@ use Illuminate\Support\Carbon;
 /**
  * @property EcosystemEnum $ecosystem
  * @property Carbon|null $last_audited_at
+ * @property list<string>|null $client_reported_advisories
  */
 #[Fillable([
     'project_id',
@@ -23,6 +24,7 @@ use Illuminate\Support\Carbon;
     'last_checked_at',
     'last_pushed_at',
     'last_audited_at',
+    'client_reported_advisories',
     'package_count',
     'is_stale',
 ])]
@@ -48,6 +50,7 @@ class ProjectEcosystem extends Model
             'last_checked_at' => 'datetime',
             'last_pushed_at' => 'datetime',
             'last_audited_at' => 'datetime',
+            'client_reported_advisories' => 'array',
             'is_stale' => 'boolean',
         ];
     }
