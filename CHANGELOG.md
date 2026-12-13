@@ -7,6 +7,8 @@ All notable changes to this project are documented here. The format follows
 The current version is `'version'` in `config/app.php`. Releases are tagged
 `v<version>`.
 
+## [Unreleased]
+
 ## [0.2.2] - 2026-12-13
 
 ### Added
