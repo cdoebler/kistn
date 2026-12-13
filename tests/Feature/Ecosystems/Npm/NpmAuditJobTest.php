@@ -265,7 +265,7 @@ test('NpmAuditJob handle detects a vulnerability offline via a fake npm binary a
             'offline-pkg' => [
                 'severity' => 'high',
                 'via' => [
-                    ['url' => 'https://github.com/advisories/GHSA-offl-ine0-0000'],
+                    ['title' => 'Offline prototype pollution', 'url' => 'https://github.com/advisories/GHSA-offl-ine0-0000'],
                 ],
             ],
         ],
@@ -311,6 +311,10 @@ test('NpmAuditJob handle detects a vulnerability offline via a fake npm binary a
             ->where('advisory_id', 'GHSA-offl-ine0-0000')
             ->where('source', VulnSourceEnum::ServerNpmAudit->value)
             ->exists())->toBeTrue();
+
+        // npm audit carries a title but never a CVE id.
+        expect(VulnFinding::where('advisory_id', 'GHSA-offl-ine0-0000')->first()?->only('title', 'cve_id'))
+            ->toBe(['title' => 'Offline prototype pollution', 'cve_id' => null]);
 
         expect(VulnFinding::query()
             ->whereHas('package', fn ($q) => $q->where('name', 'offline-pkg'))

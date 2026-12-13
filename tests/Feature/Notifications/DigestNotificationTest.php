@@ -319,3 +319,31 @@ test('DigestNotification renders the shared-finding markers in German', function
 
     expect($body)->toContain('über Harbor Booking API')->toContain('Geteilter Fund');
 });
+
+test('DigestNotification shows title, CVE link and source link; skips CVE when absent or equal to the advisory id', function (): void {
+    $user = User::factory()->create();
+    $project = Project::factory()->create(['user_id' => $user->id]);
+
+    $item = NotificationDigestItem::factory()->create([
+        'user_id' => $user->id,
+        'project_id' => $project->id,
+        'type' => 'vuln',
+        'ecosystem' => 'composer',
+        'data' => [
+            ['package_name' => 'vendor/pkg', 'package_version' => '1.0.0', 'advisory_id' => 'PKSA-aaaa-bbbb-cccc', 'severity' => 'high', 'title' => 'Header <b>injection</b>', 'cve_id' => 'CVE-2026-1234'],
+            ['package_name' => 'vendor/pkg', 'package_version' => '1.0.0', 'advisory_id' => 'PKSA-dddd-eeee-ffff', 'severity' => 'low', 'title' => 'Minor leak', 'cve_id' => null],
+            ['package_name' => 'vendor/pkg', 'package_version' => '1.0.0', 'advisory_id' => 'CVE-2024-28000', 'severity' => 'critical', 'cve_id' => 'CVE-2024-28000'],
+        ],
+        'created_at' => now(),
+    ]);
+    $item->load('project');
+
+    $body = (string) (new DigestNotification(collect([$item])))->toMail($user)->render();
+
+    expect($body)
+        ->toContain('Header &lt;b&gt;injection&lt;/b&gt;')
+        ->toContain('href="https://www.cve.org/CVERecord?id=CVE-2026-1234"')
+        ->toContain('href="https://packagist.org/security-advisories/PKSA-aaaa-bbbb-cccc"')
+        ->toContain('Minor leak')
+        ->and(substr_count($body, 'CVE-2024-28000'))->toBe(2); // link text + href, no duplicate CVE link
+});

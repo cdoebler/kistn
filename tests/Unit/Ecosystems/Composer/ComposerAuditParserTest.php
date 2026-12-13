@@ -59,3 +59,24 @@ test('ComposerAuditParser falls back to unknown when package is not in the insta
 
     expect($findings[0]['package_version'])->toBe('unknown');
 });
+
+it('carries the advisory title and CVE id, null when composer reports none', function (): void {
+    $json = json_encode([
+        'advisories' => [
+            'guzzlehttp/guzzle' => [
+                ['advisoryId' => 'PKSA-yfw5-9gnj-n2c7', 'packageName' => 'guzzlehttp/guzzle', 'severity' => 'high', 'title' => 'Change in port should be considered a change in origin', 'cve' => 'CVE-2022-31091'],
+                ['advisoryId' => 'PKSA-3vmw-783p-b41f', 'packageName' => 'guzzlehttp/guzzle', 'severity' => 'low', 'title' => 'Response header lines misread as separate headers', 'cve' => null],
+                ['advisoryId' => 'PKSA-0000-0000-0000', 'packageName' => 'guzzlehttp/guzzle', 'severity' => 'low'],
+            ],
+        ],
+    ]);
+
+    $findings = ComposerAuditParser::parse($json);
+
+    expect($findings[0]['title'])->toBe('Change in port should be considered a change in origin')
+        ->and($findings[0]['cve_id'])->toBe('CVE-2022-31091')
+        ->and($findings[1]['title'])->toBe('Response header lines misread as separate headers')
+        ->and($findings[1]['cve_id'])->toBeNull()
+        ->and($findings[2]['title'])->toBeNull()
+        ->and($findings[2]['cve_id'])->toBeNull();
+});

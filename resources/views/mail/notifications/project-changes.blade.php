@@ -60,12 +60,8 @@
                                     @include('mail.partials.severity-badge', ['severity' => $finding['severity']])
                                     @include('mail.partials.finding-attribution', ['finding' => $finding])
                                 </div>
-                                <div style="margin-top:2px;">
-                                    @if ($finding['advisory_url'] !== null)
-                                        <a href="{{ $finding['advisory_url'] }}" style="color:#6b7280; font-size:12px; text-decoration:none;">{{ $finding['advisory_id'] }}</a>
-                                    @else
-                                        <span style="color:#6b7280; font-size:12px;">{{ $finding['advisory_id'] }}</span>
-                                    @endif
+                                <div style="margin-top:2px; font-size:12px;">
+                                    @include('mail.partials.advisory-refs', ['finding' => $finding])
                                 </div>
                             </div>
                         @endforeach

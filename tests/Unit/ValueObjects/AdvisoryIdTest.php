@@ -20,3 +20,14 @@ it('resolves PKSA advisory to Packagist security advisories URL', function (): v
 it('returns null for unknown advisory format', function (): void {
     expect((new AdvisoryIdValueObject('UNKNOWN-123'))->url())->toBeNull();
 });
+
+it('returns the normalized id as cveId only for well-formed CVE ids', function (string $id, ?string $expected): void {
+    expect((new AdvisoryIdValueObject($id))->cveId())->toBe($expected);
+})->with([
+    'CVE' => ['CVE-2024-28000', 'CVE-2024-28000'],
+    'lower case, padded' => [' cve-2026-141398 ', 'CVE-2026-141398'],
+    'GHSA' => ['GHSA-1234-5678-9abc', null],
+    'malformed CVE' => ['CVE-24-1', null],
+    'trailing junk' => ['CVE-2024-28000"><script>', null],
+    'empty' => ['', null],
+]);

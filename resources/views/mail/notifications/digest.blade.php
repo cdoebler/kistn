@@ -36,11 +36,7 @@
                                     <div style="font-size:13px; padding:3px 0;">
                                         <a href="{{ $finding['url'] }}" style="color:#4338ca; text-decoration:none; font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">{{ $finding['package_name'] }} {{ $finding['package_version'] }}</a>
                                         <span style="color:#6b7280;"> — </span>
-                                        @if ($finding['advisory_url'] !== null)
-                                            <a href="{{ $finding['advisory_url'] }}" style="color:#6b7280; text-decoration:none;">{{ $finding['advisory_id'] }}</a>
-                                        @else
-                                            <span style="color:#6b7280;">{{ $finding['advisory_id'] }}</span>
-                                        @endif
+                                        @include('mail.partials.advisory-refs', ['finding' => $finding])
                                         @include('mail.partials.severity-badge', ['severity' => $finding['severity']])
                                         @include('mail.partials.finding-attribution', ['finding' => $finding])
                                     </div>

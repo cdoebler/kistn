@@ -20,7 +20,7 @@ class ProcessProjectInventoryJob implements ShouldQueue
     use Queueable;
 
     /**
-     * @param  array<string, array{packages: array<int, array{name: string, version: string, is_direct: bool, is_dev: bool, is_active: bool|null, is_child: bool|null, depth: int|null, source_url: string|null, available_version: string|null, author: string|null}>, findings?: array<int, array{package_name: string, package_version: string, advisory_id: string, severity: string}>, private_packages?: list<string>, public_packages?: list<string>, advisories?: array<int, array{ecosystem: string, name: string, payload: array<int, mixed>}>}>  $ecosystems
+     * @param  array<string, array{packages: array<int, array{name: string, version: string, is_direct: bool, is_dev: bool, is_active: bool|null, is_child: bool|null, depth: int|null, source_url: string|null, available_version: string|null, author: string|null}>, findings?: array<int, array{package_name: string, package_version: string, advisory_id: string, severity: string, title?: string|null, cve_id?: string|null}>, private_packages?: list<string>, public_packages?: list<string>, advisories?: array<int, array{ecosystem: string, name: string, payload: array<int, mixed>}>}>  $ecosystems
      */
     public function __construct(
         public readonly Project $project,

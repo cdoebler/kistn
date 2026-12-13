@@ -250,8 +250,8 @@ abstract class BaseEcosystemProcessor implements EcosystemProcessor
     }
 
     /**
-     * @param  array<int, array{package_name: string, package_version: string, advisory_id: string, severity: string}>  $findings
-     * @return list<array{package_name: string, package_version: string, advisory_id: string, severity: 'critical'|'high'|'low'|'medium'}>
+     * @param  array<int, array{package_name: string, package_version: string, advisory_id: string, severity: string, title?: string|null, cve_id?: string|null}>  $findings
+     * @return list<array{package_name: string, package_version: string, advisory_id: string, severity: 'critical'|'high'|'low'|'medium', title?: string|null, cve_id?: string|null}>
      */
     protected function processFindings(Project $project, array $findings): array
     {
@@ -332,15 +332,12 @@ abstract class BaseEcosystemProcessor implements EcosystemProcessor
             DB::table('vuln_findings')->insertOrIgnore($findingsToInsert);
         }
 
-        /** @var list<array{package_name: string, package_version: string, advisory_id: string, severity: 'critical'|'high'|'low'|'medium'}> $newFindings */
+        VulnFinding::fillAdvisoryDetails($findings);
+
+        /** @var list<array{package_name: string, package_version: string, advisory_id: string, severity: 'critical'|'high'|'low'|'medium', title?: string|null, cve_id?: string|null}> $newFindings */
         $newFindings = $findingsToInsert !== []
             ? array_values(VulnFinding::whereIn('uuid', array_column($findingsToInsert, 'uuid'))->with('package')->get()
-                ->map(fn (VulnFinding $f): array => [
-                    'package_name' => $f->package_name,
-                    'package_version' => $f->package_version,
-                    'advisory_id' => $f->advisory_id,
-                    'severity' => $f->severity->value,
-                ])->values()->all())
+                ->map(fn (VulnFinding $f): array => $f->toNotificationArray())->values()->all())
             : [];
 
         Log::debug('BaseEcosystemProcessor: processFindings complete', [ // @pest-mutate-ignore logging not asserted in this test suite

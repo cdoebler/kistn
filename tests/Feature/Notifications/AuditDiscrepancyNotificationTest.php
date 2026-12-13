@@ -3,6 +3,7 @@
 use App\Enums\EcosystemEnum;
 use App\Models\Project;
 use App\Models\User;
+use App\Models\VulnFinding;
 use App\Notifications\AuditDiscrepancyNotification;
 use Illuminate\Support\Facades\App;
 
@@ -107,4 +108,24 @@ test('mail renders in German when locale is de', function (): void {
         ->and($body)->toContain('Audit-Abweichung')
         ->and($body)->toContain('Vom Server gefunden, nicht vom Client gemeldet')
         ->and($body)->toContain('Vom Client gemeldet, nicht vom Server gefunden');
+});
+
+test('mail body shows severity, title and CVE of known advisories, bare id for unknown ones', function (): void {
+    $user = User::factory()->create();
+    $project = Project::factory()->create(['user_id' => $user->id]);
+    VulnFinding::factory()->create([
+        'advisory_id' => 'PKSA-aaaa-bbbb-cccc',
+        'severity' => 'critical',
+        'title' => 'Header injection',
+        'cve_id' => 'CVE-2026-1234',
+    ]);
+
+    $body = (string) (new AuditDiscrepancyNotification($project, EcosystemEnum::Composer, ['PKSA-aaaa-bbbb-cccc'], ['GHSA-unkn-own0-0000']))->toMail($user)->render();
+
+    expect($body)
+        ->toContain('Header injection')
+        ->toContain('href="https://www.cve.org/CVERecord?id=CVE-2026-1234"')
+        ->toContain('href="https://packagist.org/security-advisories/PKSA-aaaa-bbbb-cccc"')
+        ->toContain('Critical')
+        ->toContain('href="https://github.com/advisories/GHSA-unkn-own0-0000"');
 });

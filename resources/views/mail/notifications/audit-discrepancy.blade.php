@@ -21,8 +21,13 @@
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #fecaca; border-radius:8px; background-color:#fef2f2;">
                 <tr>
                     <td style="padding:12px 16px;">
-                        @foreach ($onlyInServer as $advisoryId)
-                            <div style="font-size:13px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; color:#991b1b; padding:2px 0;">{{ $advisoryId }}</div>
+                        @foreach ($onlyInServer as $advisory)
+                            <div style="font-size:13px; padding:3px 0;">
+                                @if ($advisory['severity'] !== null)
+                                    @include('mail.partials.severity-badge', ['severity' => $advisory['severity']])
+                                @endif
+                                @include('mail.partials.advisory-refs', ['finding' => $advisory])
+                            </div>
                         @endforeach
                     </td>
                 </tr>
@@ -36,8 +41,13 @@
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #fde68a; border-radius:8px; background-color:#fffbeb;">
                 <tr>
                     <td style="padding:12px 16px;">
-                        @foreach ($onlyInClient as $advisoryId)
-                            <div style="font-size:13px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; color:#92400e; padding:2px 0;">{{ $advisoryId }}</div>
+                        @foreach ($onlyInClient as $advisory)
+                            <div style="font-size:13px; padding:3px 0;">
+                                @if ($advisory['severity'] !== null)
+                                    @include('mail.partials.severity-badge', ['severity' => $advisory['severity']])
+                                @endif
+                                @include('mail.partials.advisory-refs', ['finding' => $advisory])
+                            </div>
                         @endforeach
                     </td>
                 </tr>

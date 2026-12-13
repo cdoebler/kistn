@@ -958,3 +958,28 @@ test('package detail modal never names projects of another user for a shared fin
         ->assertDontSee('Foreign Sibling')
         ->assertDontSee('Also affects');
 });
+
+test('package detail pop-up shows advisory title and CVE link, and no CVE link when there is none or it is the advisory id', function (): void {
+    $user = User::factory()->create();
+    $project = Project::factory()->create(['user_id' => $user->id]);
+    $pkg = Package::factory()->forEcosystem(EcosystemEnum::Composer)->create(['name' => 'vendor/titled']);
+    $package = ProjectPackage::factory()->create(['project_id' => $project->id, 'package_id' => $pkg->id, 'version' => '1.0.0']);
+
+    VulnFinding::factory()->create(['package_id' => $pkg->id, 'package_version' => '1.0.0', 'advisory_id' => 'PKSA-aaaa-bbbb-cccc', 'title' => 'Header injection', 'cve_id' => 'CVE-2026-1234']);
+    VulnFinding::factory()->create(['package_id' => $pkg->id, 'package_version' => '1.0.0', 'advisory_id' => 'GHSA-nocv-e000-0000', 'title' => 'No CVE assigned', 'cve_id' => null]);
+    VulnFinding::factory()->create(['package_id' => $pkg->id, 'package_version' => '1.0.0', 'advisory_id' => 'CVE-2024-28000', 'title' => null, 'cve_id' => 'CVE-2024-28000']);
+
+    $this->actingAs($user);
+
+    $html = Livewire::test('pages::projects.packages', ['project' => $project])
+        ->set('ecosystem', 'composer')
+        ->call('openPackageDetail', $package->uuid)
+        ->assertSee('Header injection')
+        ->assertSee('No CVE assigned')
+        ->assertSeeHtml('href="https://www.cve.org/CVERecord?id=CVE-2026-1234"')
+        ->assertSeeHtml('href="https://packagist.org/security-advisories/PKSA-aaaa-bbbb-cccc"')
+        ->html();
+
+    expect(substr_count($html, 'href="https://www.cve.org/CVERecord?id=CVE-2024-28000"'))->toBe(1)
+        ->and(substr_count($html, 'cve.org'))->toBe(2);
+});

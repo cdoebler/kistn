@@ -324,3 +324,28 @@ test('toMail() marks findings another project reported', function (): void {
         ->and(substr_count($body, 'Shared finding'))->toBe(1)
         ->and(substr_count($body, 'via '))->toBe(1);
 });
+
+test('toMail() findings show title and a cve.org link next to the source advisory', function (): void {
+    $user = User::factory()->create();
+    $project = Project::factory()->create(['user_id' => $user->id]);
+
+    $payload = new ProjectNotificationPayloadValueObject(
+        outdatedByEcosystem: [],
+        findingsByEcosystem: [
+            'composer' => [
+                ['package_name' => 'vendor/pkg', 'package_version' => '1.0.0', 'advisory_id' => 'PKSA-aaaa-bbbb-cccc', 'severity' => 'high', 'title' => 'Header injection', 'cve_id' => 'CVE-2026-1234'],
+                ['package_name' => 'vendor/pkg', 'package_version' => '1.0.0', 'advisory_id' => 'GHSA-abcd-efgh-1234', 'severity' => 'low', 'title' => 'No CVE here', 'cve_id' => null],
+            ],
+        ],
+        triggeredAt: CarbonImmutable::now(),
+    );
+
+    $body = (string) (new ProjectChangesNotification($project, $payload))->toMail($user)->render();
+
+    expect($body)
+        ->toContain('Header injection')
+        ->toContain('href="https://www.cve.org/CVERecord?id=CVE-2026-1234"')
+        ->toContain('href="https://packagist.org/security-advisories/PKSA-aaaa-bbbb-cccc"')
+        ->toContain('No CVE here')
+        ->and(substr_count($body, 'cve.org'))->toBe(1);
+});

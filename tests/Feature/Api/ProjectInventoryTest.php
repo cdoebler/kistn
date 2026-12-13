@@ -179,3 +179,51 @@ test('second push with unchanged packages but a new finding still stores and not
         return collect($findings)->contains(fn (array $f): bool => $f['advisory_id'] === 'GHSA-new');
     });
 });
+
+test('inventory push stores advisory title and CVE from findings, with and without a CVE', function (): void {
+    Notification::fake();
+
+    $user = User::factory()->create(['settings' => ['notification_mode' => 'immediate']]);
+    $project = Project::factory()->create(['user_id' => $user->id]);
+
+    $this->withToken(inventoryToken($project))
+        ->postJson("/api/projects/{$project->uuid}/inventory", [
+            'ecosystems' => [
+                'composer' => [
+                    'packages' => [
+                        ['name' => 'vendor/foo', 'version' => '1.0.0', 'is_direct' => true, 'is_dev' => false],
+                    ],
+                    'findings' => [
+                        ['package_name' => 'vendor/foo', 'package_version' => '1.0.0', 'advisory_id' => 'PKSA-with-cve0', 'severity' => 'high', 'title' => 'Header injection', 'cve_id' => 'CVE-2026-1234'],
+                        ['package_name' => 'vendor/foo', 'package_version' => '1.0.0', 'advisory_id' => 'PKSA-no-cve000', 'severity' => 'low', 'title' => 'Minor leak', 'cve_id' => null],
+                        ['package_name' => 'vendor/foo', 'package_version' => '1.0.0', 'advisory_id' => 'GHSA-old-client', 'severity' => 'low'],
+                    ],
+                ],
+            ],
+        ])
+        ->assertAccepted();
+
+    expect(VulnFinding::where('advisory_id', 'PKSA-with-cve0')->first()?->only('title', 'cve_id'))->toBe(['title' => 'Header injection', 'cve_id' => 'CVE-2026-1234'])
+        ->and(VulnFinding::where('advisory_id', 'PKSA-no-cve000')->first()?->only('title', 'cve_id'))->toBe(['title' => 'Minor leak', 'cve_id' => null])
+        ->and(VulnFinding::where('advisory_id', 'GHSA-old-client')->first()?->only('title', 'cve_id'))->toBe(['title' => null, 'cve_id' => null]);
+
+    Notification::assertSentTo($user, ProjectChangesNotification::class, function (ProjectChangesNotification $notification): bool {
+        $finding = collect($notification->payload->findingsByEcosystem['composer'] ?? [])->firstWhere('advisory_id', 'PKSA-with-cve0');
+
+        return $finding['title'] === 'Header injection' && $finding['cve_id'] === 'CVE-2026-1234';
+    });
+});
+
+test('inventory push rejects a non-string finding title', function (): void {
+    $project = Project::factory()->create();
+
+    $this->withToken(inventoryToken($project))
+        ->postJson("/api/projects/{$project->uuid}/inventory", [
+            'ecosystems' => ['composer' => [
+                'packages' => [['name' => 'vendor/foo', 'version' => '1.0.0', 'is_direct' => true]],
+                'findings' => [['package_name' => 'vendor/foo', 'package_version' => '1.0.0', 'advisory_id' => 'GHSA-abc', 'severity' => 'high', 'title' => ['x']]],
+            ]],
+        ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('ecosystems.composer.findings.0.title');
+});

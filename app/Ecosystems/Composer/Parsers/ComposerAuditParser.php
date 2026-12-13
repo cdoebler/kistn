@@ -14,7 +14,7 @@ final class ComposerAuditParser
      *
      * @param  string  $json  Raw JSON output from composer audit
      * @param  array<string, string>  $installedVersions  Package name → actually-installed version, read from composer.lock
-     * @return list<array{package_name: string, package_version: string, advisory_id: string, severity: string}>
+     * @return list<array{package_name: string, package_version: string, advisory_id: string, severity: string, title: string|null, cve_id: string|null}>
      */
     public static function parse(string $json, array $installedVersions = []): array
     {
@@ -53,6 +53,8 @@ final class ComposerAuditParser
                     'package_version' => $installedVersions[$packageName] ?? 'unknown',
                     'advisory_id' => $advisoryId,
                     'severity' => $severity,
+                    'title' => is_string($advisory['title'] ?? null) ? $advisory['title'] : null,
+                    'cve_id' => is_string($advisory['cve'] ?? null) ? $advisory['cve'] : null,
                 ];
             }
         }

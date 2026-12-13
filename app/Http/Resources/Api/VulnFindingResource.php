@@ -21,6 +21,8 @@ class VulnFindingResource extends JsonResource
             'package_name' => $model->package_name,
             'package_version' => $model->package_version,
             'advisory_id' => $model->advisory_id,
+            'title' => $model->title,
+            'cve_id' => $model->cve_id,
             'severity' => $model->severity->value,
             'source' => $model->source->value,
             'first_seen_at' => $model->first_seen_at,

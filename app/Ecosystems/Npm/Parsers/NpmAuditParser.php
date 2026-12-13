@@ -28,7 +28,7 @@ final class NpmAuditParser
      *
      * @param  string  $json  Raw JSON output from npm audit
      * @param  array<string, string>  $installedVersions  Package name → actually-installed version, read from package-lock.json
-     * @return list<array{package_name: string, package_version: string, advisory_id: string, severity: string}>
+     * @return list<array{package_name: string, package_version: string, advisory_id: string, severity: string, title: string|null, cve_id: null}>
      */
     public static function parse(string $json, array $installedVersions = []): array
     {
@@ -79,6 +79,8 @@ final class NpmAuditParser
                     'package_version' => $installedVersions[$name] ?? '*',
                     'advisory_id' => $advisoryId,
                     'severity' => $mappedSeverity,
+                    'title' => is_string($advisoryItem['title'] ?? null) ? $advisoryItem['title'] : null,
+                    'cve_id' => null, // npm audit reports no CVE ids, only the GHSA url
                 ];
             }
         }

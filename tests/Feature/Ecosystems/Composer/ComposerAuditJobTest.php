@@ -328,6 +328,57 @@ test('ComposerAuditJob handle detects a vulnerability offline via a fake compose
     }
 });
 
+test('ComposerAuditJob stores advisory title and CVE, with and without a CVE, overriding client-reported details', function (): void {
+    Storage::fake('local');
+    Notification::fake();
+
+    $auditJson = json_encode([
+        'advisories' => [
+            'vendor/titled-pkg' => [
+                ['advisoryId' => 'PKSA-with-cve0', 'packageName' => 'vendor/titled-pkg', 'severity' => 'high', 'title' => 'Header injection', 'cve' => 'CVE-2026-1234'],
+                ['advisoryId' => 'PKSA-no-cve000', 'packageName' => 'vendor/titled-pkg', 'severity' => 'low', 'title' => 'Minor leak', 'cve' => null],
+            ],
+        ],
+    ]);
+    $restorePath = fakeComposerBinary($auditJson, auditExitCode: 1, outdatedJson: json_encode(['locked' => []]), outdatedExitCode: 0);
+
+    try {
+        $user = User::factory()->create(['settings' => ['notification_mode' => 'immediate']]);
+        $project = Project::factory()->create(['user_id' => $user->id, 'settings' => ['audit_local_composer' => true]]);
+        Storage::disk('local')->put(
+            "projects/{$project->uuid}/composer.lock.gz",
+            gzencode(json_encode(['packages' => [['name' => 'vendor/titled-pkg', 'version' => '1.0.0']], 'packages-dev' => []])),
+        );
+        ProjectEcosystem::factory()->create(['project_id' => $project->id, 'ecosystem' => EcosystemEnum::Composer->value]);
+        $package = Package::factory()->forEcosystem(EcosystemEnum::Composer)->create(['name' => 'vendor/titled-pkg']);
+        // Another tenant's client pushed the same advisory with a bogus title earlier.
+        $clientRow = VulnFinding::factory()->create([
+            'package_id' => $package->id,
+            'package_version' => '0.9.0',
+            'advisory_id' => 'PKSA-with-cve0',
+            'source' => VulnSourceEnum::ClientAudit->value,
+            'title' => 'Spoofed title',
+        ]);
+
+        (new ComposerAuditJob($project))->handle(resolve(NotificationDispatcherService::class), resolve(SiblingFindingNotifierService::class), resolve(SiblingOutdatedNotifierService::class));
+
+        $server = fn (string $advisoryId): ?array => VulnFinding::where('advisory_id', $advisoryId)
+            ->where('source', VulnSourceEnum::ServerComposerAudit->value)->first()?->only('title', 'cve_id');
+
+        expect($server('PKSA-with-cve0'))->toBe(['title' => 'Header injection', 'cve_id' => 'CVE-2026-1234'])
+            ->and($server('PKSA-no-cve000'))->toBe(['title' => 'Minor leak', 'cve_id' => null])
+            ->and($clientRow->fresh()->only('title', 'cve_id'))->toBe(['title' => 'Header injection', 'cve_id' => 'CVE-2026-1234']);
+
+        Notification::assertSentTo($user, ProjectChangesNotification::class, function (ProjectChangesNotification $notification): bool {
+            $finding = collect($notification->payload->findingsByEcosystem[EcosystemEnum::Composer->value] ?? [])->firstWhere('advisory_id', 'PKSA-with-cve0');
+
+            return $finding['title'] === 'Header injection' && $finding['cve_id'] === 'CVE-2026-1234';
+        });
+    } finally {
+        $restorePath();
+    }
+});
+
 test('ComposerAuditJob notifies for outdated packages alone, with no vulnerability findings', function (): void {
     Storage::fake('local');
     Notification::fake();

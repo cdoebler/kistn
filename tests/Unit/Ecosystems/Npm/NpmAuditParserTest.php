@@ -54,3 +54,17 @@ it('returns empty array for no vulnerabilities', function (): void {
 it('returns empty array for invalid JSON', function (): void {
     expect(NpmAuditParser::parse('not-json'))->toBeEmpty();
 });
+
+it('carries the advisory title; npm audit reports no CVE id', function (): void {
+    // Shape of a real `npm audit --json` via entry (minimist 1.2.5).
+    $json = json_encode(['vulnerabilities' => ['minimist' => ['severity' => 'critical', 'via' => [
+        ['source' => 1097678, 'name' => 'minimist', 'title' => 'Prototype Pollution in minimist', 'url' => 'https://github.com/advisories/GHSA-xvch-5gv4-984h', 'severity' => 'critical', 'cwe' => ['CWE-1321']],
+        ['url' => 'https://github.com/advisories/GHSA-aaaa-bbbb-cccc'],
+    ]]]]);
+
+    $findings = NpmAuditParser::parse($json);
+
+    expect($findings[0]['title'])->toBe('Prototype Pollution in minimist')
+        ->and($findings[0]['cve_id'])->toBeNull()
+        ->and($findings[1]['title'])->toBeNull();
+});

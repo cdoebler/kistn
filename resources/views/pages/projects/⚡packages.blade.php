@@ -620,6 +620,12 @@ class extends Component {
                                             <flux:badge :color="$finding->severity->badgeColor()" size="sm">
                                                 {{ $finding->severity->label() }}
                                             </flux:badge>
+                                            @if($finding->cve_id !== null && $finding->cve_id !== $finding->advisory_id)
+                                                <flux:link :href="(new \App\ValueObjects\AdvisoryIdValueObject($finding->cve_id))->url()" target="_blank" rel="noopener"
+                                                           class="font-mono text-sm">
+                                                    {{ $finding->cve_id }}
+                                                </flux:link>
+                                            @endif
                                             @php $advisoryUrl = (new \App\ValueObjects\AdvisoryIdValueObject($finding->advisory_id))->url(); @endphp
                                             @if($advisoryUrl !== null)
                                                 <flux:link :href="$advisoryUrl" target="_blank" rel="noopener"
@@ -640,6 +646,9 @@ class extends Component {
                                             </flux:text>
                                         </div>
                                     </div>
+                                    @if($finding->title !== null)
+                                        <flux:text size="sm" class="mt-1 text-zinc-800 dark:text-zinc-200">{{ $finding->title }}</flux:text>
+                                    @endif
                                     @if($finding->first_seen_at !== null)
                                         <flux:text size="sm" class="mt-1 text-zinc-500 dark:text-zinc-400">
                                             @if($attribution['first_found_in'] !== null)

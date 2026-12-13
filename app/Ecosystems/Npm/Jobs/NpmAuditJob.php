@@ -110,7 +110,7 @@ class NpmAuditJob implements ShouldQueue
     }
 
     /**
-     * @param  list<array{package_name: string, package_version: string, advisory_id: string, severity: string}>  $newFindings
+     * @param  list<array{package_name: string, package_version: string, advisory_id: string, severity: string, title?: string|null, cve_id?: string|null}>  $newFindings
      * @param  list<string>  $changedLatestVersions
      */
     private function runAudit(string $tempDir, array &$newFindings, array &$changedLatestVersions): ?OutdatedSummaryValueObject
@@ -208,8 +208,8 @@ class NpmAuditJob implements ShouldQueue
     }
 
     /**
-     * @param  list<array{package_name: string, package_version: string, advisory_id: string, severity: string}>  $findings
-     * @return list<array{package_name: string, package_version: string, advisory_id: string, severity: string}>
+     * @param  list<array{package_name: string, package_version: string, advisory_id: string, severity: string, title?: string|null, cve_id?: string|null}>  $findings
+     * @return list<array{package_name: string, package_version: string, advisory_id: string, severity: string, title?: string|null, cve_id?: string|null}>
      */
     private function syncFindings(array $findings): array
     {
@@ -272,15 +272,12 @@ class NpmAuditJob implements ShouldQueue
             DB::table('vuln_findings')->insertOrIgnore($findingsToInsert);
         }
 
-        /** @var list<array{package_name: string, package_version: string, advisory_id: string, severity: string}> */
+        VulnFinding::fillAdvisoryDetails($findings, authoritative: true);
+
+        /** @var list<array{package_name: string, package_version: string, advisory_id: string, severity: string, title?: string|null, cve_id?: string|null}> */
         return $findingsToInsert !== []
             ? array_values(VulnFinding::whereIn('uuid', array_column($findingsToInsert, 'uuid'))->with('package')->get()
-                ->map(fn (VulnFinding $f): array => [
-                    'package_name' => $f->package_name,
-                    'package_version' => $f->package_version,
-                    'advisory_id' => $f->advisory_id,
-                    'severity' => $f->severity->value,
-                ])->values()->all())
+                ->map(fn (VulnFinding $f): array => $f->toNotificationArray())->values()->all())
             : [];
     }
 
