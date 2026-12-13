@@ -317,7 +317,7 @@ test('DigestNotification renders the shared-finding markers in German', function
     App::setLocale('de');
     $body = (string) (new DigestNotification($items))->toMail($user)->render();
 
-    expect($body)->toContain('über Harbor Booking API')->toContain('Geteilter Fund');
+    expect($body)->toContain('via Harbor Booking API')->toContain('Geteilter Fund');
 });
 
 test('DigestNotification shows title, CVE link and source link; skips CVE when absent or equal to the advisory id', function (): void {

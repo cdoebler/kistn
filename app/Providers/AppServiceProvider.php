@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Enums\LocaleEnum;
+use Carbon\AbstractTranslator;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
@@ -33,6 +35,28 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
         $this->configureRateLimiting();
+        $this->configureCarbonTranslations();
+    }
+
+    /**
+     * Merges lang/{locale}/carbon.php into Carbon's own locale data, so app-level
+     * corrections (e.g. German month abbreviations) live in the translation files.
+     */
+    protected function configureCarbonTranslations(): void
+    {
+        $translator = Date::getTranslator();
+
+        if (! $translator instanceof AbstractTranslator) {
+            return;
+        }
+
+        foreach (LocaleEnum::cases() as $locale) {
+            $overrides = trans('carbon', [], $locale->value);
+
+            if (is_array($overrides)) {
+                $translator->setMessages($locale->value, $overrides);
+            }
+        }
     }
 
     /**

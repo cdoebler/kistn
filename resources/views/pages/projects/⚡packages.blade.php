@@ -353,7 +353,7 @@ class extends Component {
             <flux:subheading>{{ __('All resolved packages tracked for this project') }}</flux:subheading>
             @if($this->currentEcosystemState?->last_pushed_at !== null)
                 <flux:text class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-                    {{ __('Last push:') }} {{ $this->currentEcosystemState->last_pushed_at->translatedFormat('d M Y, H:i') }}
+                    {{ __('Last push:') }} {{ $this->currentEcosystemState->last_pushed_at->translatedFormat(__('d M Y, H:i')) }}
                 </flux:text>
             @endif
         </div>
@@ -572,7 +572,7 @@ class extends Component {
                         <div class="col-span-2">
                             <flux:text class="text-zinc-500 dark:text-zinc-400">{{ __('Package data updated') }}</flux:text>
                             <flux:text class="text-xs text-zinc-500 dark:text-zinc-400">
-                                {{ $this->selectedPackage->package?->updated_at?->translatedFormat('d M Y, H:i') ?? '—' }}
+                                {{ $this->selectedPackage->package?->updated_at?->translatedFormat(__('d M Y, H:i')) ?? '—' }}
                             </flux:text>
                         </div>
 
@@ -582,12 +582,12 @@ class extends Component {
                                     @if($this->selectedPackage->package?->is_private === true)
                                         {{ __('Not in public registry.') }}
                                         @if($this->selectedPackage->package?->advisory_checked_at !== null)
-                                            {{ __('Confirmed') }} {{ $this->selectedPackage->package->advisory_checked_at->translatedFormat('d M Y, H:i') }}.
+                                            {{ __('Confirmed') }} {{ $this->selectedPackage->package->advisory_checked_at->translatedFormat(__('d M Y, H:i')) }}.
                                         @endif
                                     @else
                                         {{ __('Confirmed in public registry.') }}
                                         @if($this->selectedPackage->package?->advisory_checked_at !== null)
-                                            {{ $this->selectedPackage->package->advisory_checked_at->translatedFormat('d M Y, H:i') }}.
+                                            {{ $this->selectedPackage->package->advisory_checked_at->translatedFormat(__('d M Y, H:i')) }}.
                                         @endif
                                     @endif
                                 </flux:text>
@@ -652,9 +652,9 @@ class extends Component {
                                     @if($finding->first_seen_at !== null)
                                         <flux:text size="sm" class="mt-1 text-zinc-500 dark:text-zinc-400">
                                             @if($attribution['first_found_in'] !== null)
-                                                {{ __('First found in :project, :date', ['project' => $attribution['first_found_in'], 'date' => $finding->first_seen_at->translatedFormat('d M Y')]) }}
+                                                {{ __('First found in :project, :date', ['project' => $attribution['first_found_in'], 'date' => $finding->first_seen_at->translatedFormat(__('d M Y'))]) }}
                                             @else
-                                                {{ __('First found :date', ['date' => $finding->first_seen_at->translatedFormat('d M Y')]) }}
+                                                {{ __('First found :date', ['date' => $finding->first_seen_at->translatedFormat(__('d M Y'))]) }}
                                             @endif
                                         </flux:text>
                                     @endif
