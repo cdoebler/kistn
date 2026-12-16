@@ -18,6 +18,11 @@ The current version is `'version'` in `config/app.php`. Releases are tagged
 - File uploads and WP preflight calls are logged in `api_interactions`, like hash
   and inventory calls.
 
+### Security
+
+- Dependencies updated with security fixes: Laravel 13.47, Octane 2.28,
+  Symfony 8.2.2.
+
 ## [0.2.2] - 2026-12-13
 
 ### Added
