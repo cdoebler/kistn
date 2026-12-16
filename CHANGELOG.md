@@ -9,6 +9,11 @@ The current version is `'version'` in `config/app.php`. Releases are tagged
 
 ## [Unreleased]
 
+### Fixed
+
+- File uploads and WP preflight calls are logged in `api_interactions`, like hash
+  and inventory calls.
+
 ## [0.2.2] - 2026-12-13
 
 ### Added

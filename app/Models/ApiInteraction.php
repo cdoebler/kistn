@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\WithoutTimestamps;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Http\Request;
 use Laravel\Sanctum\PersonalAccessToken;
 
 #[Fillable([
@@ -33,6 +34,25 @@ class ApiInteraction extends Model
             'hash_matched' => 'boolean',
             'occurred_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Logs one API call. `$endpoint` is the route literal, e.g. "POST /api/projects/{id}/files".
+     */
+    public static function record(Request $request, Project $project, string $endpoint, string $status): void
+    {
+        /** @var Project $authenticatedProject */
+        $authenticatedProject = $request->user();
+
+        self::create([
+            'project_id' => $project->id,
+            'token_id' => $authenticatedProject->currentAccessToken()->id,
+            'endpoint' => $endpoint,
+            'ecosystem' => null,
+            'hash_matched' => null,
+            'status' => $status,
+            'occurred_at' => now(),
+        ]);
     }
 
     /** @return BelongsTo<Project, $this> */

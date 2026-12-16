@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\WpPreflightRequest;
 use App\Models\AdvisorySnapshot;
+use App\Models\ApiInteraction;
 use App\Models\Package;
 use App\Models\Project;
 use Illuminate\Http\JsonResponse;
@@ -62,6 +63,8 @@ class PreflightController extends Controller
             ->pluck('packages.name')
             ->values()
             ->all();
+
+        ApiInteraction::record($request, $project, 'POST /api/projects/{id}/preflight/wp', '200');
 
         return response()->json(compact('stale', 'advisories', 'private'));
     }

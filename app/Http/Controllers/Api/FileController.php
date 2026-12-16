@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Enums\EcosystemEnum;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\StoreProjectFilesRequest;
+use App\Models\ApiInteraction;
 use App\Models\Project;
 use App\Services\PackageFileSanitizerService;
 use Illuminate\Http\JsonResponse;
@@ -66,6 +67,8 @@ class FileController extends Controller
                 dispatch(new $jobClass($project));
             }
         }
+
+        ApiInteraction::record($request, $project, 'POST /api/projects/{id}/files', '202');
 
         return response()->json([], 202);
     }

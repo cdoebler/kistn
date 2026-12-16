@@ -27,18 +27,7 @@ class InventoryController extends Controller
             $state->update(['last_checked_at' => now()]);
         });
 
-        /** @var Project $authenticatedProject */
-        $authenticatedProject = $request->user();
-
-        ApiInteraction::create([
-            'project_id' => $project->id,
-            'token_id' => $authenticatedProject->currentAccessToken()->id,
-            'endpoint' => 'GET /api/projects/{id}/hashes',
-            'ecosystem' => null,
-            'hash_matched' => null,
-            'status' => '200',
-            'occurred_at' => now(),
-        ]);
+        ApiInteraction::record($request, $project, 'GET /api/projects/{id}/hashes', '200');
 
         $hashes = [];
         foreach (EcosystemEnum::cases() as $ecosystem) {
@@ -64,18 +53,7 @@ class InventoryController extends Controller
             'ecosystems' => array_keys($ecosystems),
         ]);
 
-        /** @var Project $authenticatedProject */
-        $authenticatedProject = $request->user();
-
-        ApiInteraction::create([
-            'project_id' => $project->id,
-            'token_id' => $authenticatedProject->currentAccessToken()->id,
-            'endpoint' => 'POST /api/projects/{id}/inventory',
-            'ecosystem' => null,
-            'hash_matched' => null,
-            'status' => '202',
-            'occurred_at' => now(),
-        ]);
+        ApiInteraction::record($request, $project, 'POST /api/projects/{id}/inventory', '202');
 
         dispatch(new ProcessProjectInventoryJob($project, $ecosystems));
 
