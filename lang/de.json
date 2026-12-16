@@ -75,7 +75,6 @@
     "Vulnerabilities": "Schwachstellen",
     "Needs attention": "Benötigt Aufmerksamkeit",
     "All clear — no vulnerable or outdated packages.": "Alles in Ordnung — keine anfälligen oder veralteten Pakete.",
-    "vulns": "Schwachstellen",
     "outdated": "veraltet",
     "Stale projects": "Inaktive Projekte",
     "Every project pushed within the last :days days.": "Alle Projekte wurden in den letzten :days Tagen aktualisiert.",

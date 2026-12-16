@@ -61,7 +61,8 @@ Adding a new ecosystem (e.g. for a new package manager) requires no `EcosystemEn
 - No speculative abstractions: don't add config, interfaces, or flexibility for hypothetical future needs. Match the scope of the change to what's asked.
 - Comments explain *why*, not *what* — skip comments that just restate the code.
 - Every new view must work in both light and dark color schemes, use the muted text color tokens, proper landmarks, and accessible names on interactive elements.
-- Any new user-facing string in an authenticated view, an auth form, or a mail template must be wrapped in `__()` and shipped with its German translation (`lang/de.json`, or a `lang/de/*.php` key for a new framework-level message) in the same PR.
+- Any new user-facing string in an authenticated view, an auth form, or a mail template must be wrapped in `__()` and shipped with its German translation (`lang/de.json`, or a `lang/de/*.php` key for a new framework-level message) in the same PR. `composer i18n:check` verifies keys, placeholders and plural forms (it also runs in `composer 
+  ci:check`).
 
 Run Pint after any PHP change:
 
