@@ -8,6 +8,9 @@ The current version is `'version'` in `config/app.php`. Releases are tagged
 `v<version>`.
 
 ## [Unreleased]
+
+### Changed
+
 - Kistn clients updated: php-client 0.2.0, laravel-client 0.1.1.
 
 ### Fixed
